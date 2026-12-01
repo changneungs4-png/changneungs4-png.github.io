@@ -456,6 +456,7 @@
       },
       /* 운영진이 아직 확인하지 않은 위임동의 철회 */
       withdrawals: async function () { need(); var r = await sb.rpc("withdrawals_unacked"); return r.error ? [] : (r.data || []); },
+      withdrawalList: async function (o) { need(); return must(await sb.rpc("admin_withdrawal_list", { p_from: o.from || null, p_to: o.to || null, p_unit: o.unit || null })); },
       ackWithdrawals: async function (ids) { need(); must(await sb.rpc("withdrawals_ack", { p_ids: ids })); },
       setChatInfo: async function (url, pw) {
         need(); url = String(url || "").trim(); pw = String(pw || "").trim();

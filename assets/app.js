@@ -1678,7 +1678,7 @@
         '<p class="muted small">위 이전은 서비스 제공에 필요한 처리입니다. 원하지 않으면 회원가입을 하지 않거나 탈퇴하면 되고, 이 경우 서면 위임장으로 참여할 수 있습니다.</p>') +
       sec("5. 정보주체의 권리", '<p class="muted">위임동의 철회와 휴대전화번호(선택) 동의 · 철회는 내 정보 화면에서 직접 할 수 있습니다. 서면으로 낸 경우나 그 밖의 개인정보 열람 · 정정 · 삭제(탈퇴) · 처리정지는 카페 쪽지나 공식 메일로 요청하면 지체 없이(10일 이내) 처리하고 결과를 알려 드립니다. 대리인을 통해서도 요청할 수 있습니다.</p>') +
       "</div><div>" +
-      sec("6. 파기 절차 · 방법", '<p class="muted">보유 기간이 끝나거나 철회 · 탈퇴로 목적이 끝나면 지체 없이 파기합니다. 전자 정보는 데이터베이스에서 복구할 수 없게 삭제하고(서버 장애 대비 백업본에 남은 사본은 백업 보관 기간이 지나면 자동으로 지워집니다), 서면 위임장 원본 · 출력물은 분쇄하거나 소각합니다. 운영진이 내려받은 명부 파일도 같은 때 삭제합니다.</p>') +
+      sec("6. 파기 절차 · 방법", '<p class="muted">보유 기간이 끝나거나 철회 · 탈퇴로 목적이 끝나면 지체 없이 파기합니다. 위임동의서는 철회 즉시 파기하며, 철회한 사실만 남깁니다(세대 · 철회 일시 · 구분 · 처리자, 성명 · 연락처 · 서명은 남기지 않음). 이 철회 기록은 카페 등급 재조정과 분쟁 대비를 위해 협의회 해산 시까지 보관합니다. 전자 정보는 데이터베이스에서 복구할 수 없게 삭제하고(서버 장애 대비 백업본에 남은 사본은 백업 보관 기간이 지나면 자동으로 지워집니다), 서면 위임장 원본 · 출력물은 분쇄하거나 소각합니다. 운영진이 내려받은 명부 파일도 같은 때 삭제합니다.</p>') +
       sec("7. 안전성 확보 조치", '<ul class="muted plain-list"><li>명부 · 위임장 접근은 운영진 계정으로만 제한하고(서버 접근 통제), 가입 승인 · 반려 기록(세대 · 일시 · 처리자)을 남깁니다.</li><li>비밀번호는 암호화해 저장하고, 모든 통신은 암호화(HTTPS)합니다.</li><li>운영진은 명부 파일을 업무에 필요한 때만 내려받고, 외부로 보내지 않으며, 업무가 끝나면 삭제합니다.</li><li>운영진이 바뀌면 권한을 바로 회수하고, 업무 인계 시에도 집계 결과만 넘깁니다.</li><li>로그인 상태 유지를 위해 브라우저 저장소에 로그인 정보를 저장합니다. 공용 기기에서는 로그아웃해 주세요.</li></ul>') +
       sec("8. 자동 수집 장치", '<p class="muted">쿠키로 이용 기록을 추적하거나 광고 · 분석 도구를 쓰지 않습니다. 로그인 상태와 화면 설정(안내 닫기 등)만 브라우저 저장소에 저장하며, 로그아웃하거나 브라우저 설정에서 사이트 데이터를 지우면 삭제됩니다.</p>') +
       sec("9. 개인정보 보호책임자", '<p class="muted">' + esc(OFF.role || "협의회 회장 (구성 전에는 준비위원회 위원장)") + (OFF.contact ? " · " + esc(OFF.contact) : "") + ' · 네이버 카페 쪽지. 개인정보 관련 문의 · 불만 · 피해 구제를 받습니다.</p>') +
@@ -2323,7 +2323,7 @@
   R.admin = async function () {
     if (!LIVE || !API.loggedIn) { C.innerHTML = gate("login"); return; }
     if (!API.isAdmin) { C.innerHTML = empty("운영진만 볼 수 있습니다", ""); return; }
-    var TABS = [["pending", "가입 승인"], ["members", "회원"], ["agreements", "위임동의 명단"], ["dues", "회비"], ["petition", "민원 안내"], ["news", "자동 수집"]];
+    var TABS = [["pending", "가입 승인"], ["members", "회원"], ["agreements", "위임동의 명단"], ["withdrawals", "철회 기록"], ["dues", "회비"], ["petition", "민원 안내"], ["news", "자동 수집"]];
     var TAB_ALIAS = { polls: "petition", campaigns: "petition", photos: "pending", visits: "pending", cafe: "pending" };   // 예전 주소 (카페 등업 · 현장 방문 · 투표는 2026-11-20 정리)
     var cur = (location.hash || "#pending").slice(1); cur = TAB_ALIAS[cur] || cur; if (!TABS.some(function (t) { return t[0] === cur; })) cur = "pending";
     C.innerHTML = '<div class="tabs" role="tablist">' + TABS.map(function (t) { return '<button type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === cur) + '">' + t[1] + '<span class="cnt" id="cnt-' + t[0] + '"></span></button>'; }).join("") + "</div>" +
@@ -2566,6 +2566,36 @@
           el("csvDl").addEventListener("click", function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" })); a.download = "위임동의_" + fmtDate(new Date()).replace(/\./g, "") + ".csv"; document.body.appendChild(a); a.click(); a.remove(); });
         }
         if (cur === "cafe") await adminCafe(B, err, show, csv);
+        if (cur === "withdrawals") {
+          B.innerHTML = head("철회 기록", '<span class="note">위임동의를 철회한 세대 · 확인 여부와 관계없이 전체 기록</span>') +
+            '<form class="panel" id="wFind" novalidate style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">' +
+            '<label class="small">시작일 <input type="date" id="wFrom"></label>' +
+            '<label class="small">종료일 <input type="date" id="wTo"></label>' +
+            '<label class="small">세대 <input id="wUnit" placeholder="예: 403-1804" maxlength="20"></label>' +
+            '<button class="btn" type="submit">조회</button> <button class="linkbtn" type="button" id="wReset">전체 보기</button></form>' +
+            '<p class="muted small" id="wCnt" role="status"></p><div id="wList"></div>';
+          var runW = async function () {
+            var f = el("wFrom").value, t = el("wTo").value, u = el("wUnit").value.trim();
+            try {
+              var rows = await API.admin.withdrawalList({
+                from: f ? f + "T00:00:00+09:00" : null,
+                to: t ? new Date(new Date(t + "T00:00:00+09:00").getTime() + 86400e3).toISOString() : null,
+                unit: u || null
+              });
+              el("wCnt").textContent = rows.length + "건";
+              el("wList").innerHTML = rows.length ? '<div class="tablebox"><table class="spec"><thead><tr><th>세대</th><th>철회 일시</th><th>구분</th><th>처리</th><th>확인</th></tr></thead><tbody>' +
+                rows.map(function (r) {
+                  return '<tr><td class="num">' + esc(r.unit_id) + '</td><td class="num">' + fmtTime(r.withdrawn_at) + '</td><td>' +
+                    (r.source ? esc({ online: "온라인", paper: "서면" }[r.source] || r.source) : '<span class="muted">구분 없음</span>') + '</td><td class="muted small">' +
+                    (!r.by_unit ? "-" : r.by_unit === r.unit_id ? "본인" : "운영진 " + esc(r.by_unit)) + '</td><td>' +
+                    (r.acked ? "확인" : '<span class="tag hot">미확인</span>') + "</td></tr>";
+                }).join("") + "</tbody></table></div>" : empty("철회 기록이 없습니다", "");
+            } catch (e) { err(e); }
+          };
+          el("wFind").addEventListener("submit", function (e) { e.preventDefault(); runW(); });
+          el("wReset").addEventListener("click", function () { el("wFrom").value = el("wTo").value = el("wUnit").value = ""; runW(); });
+          runW();
+        }
         if (cur === "dues") await adminDues(B, err, show, csv);
         if (cur === "news") {
           var NW = await API.admin.newsAll(), RUNS = await API.admin.collectRuns().catch(function () { return null; }), CS = collectStatus(RUNS);
