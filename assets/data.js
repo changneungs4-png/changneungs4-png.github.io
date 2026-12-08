@@ -23,8 +23,8 @@ window.SITE = {
   moveInText: "2030년 3월",
   moveInDate: "2030-03-01",   // D-Day 계산용. 입주지정기간이 확정되면 시작일로 바꿔주세요.
 
-  /* 상단 알림 띠. 필요 없으면 banner: null */
-  banner: { id: "contract-2026-11c", text: "11월 16일(월)~19일(목) 계약 체결 · 전자 16~17일, 현장 18~19일", link: "notice.html#n-contract", linkText: "계약 안내 보기" },
+  /* 상단 알림 띠. until 날짜가 지나면 가장 가까운 다가오는 일정이 자동으로 뜹니다. 아예 끄려면 banner: null */
+  banner: { id: "contract-2026-11c", until: "2026-11-19", text: "11월 16일(월)~19일(목) 계약 체결 · 전자 16~17일, 현장 18~19일", link: "notice.html#n-contract", linkText: "계약 안내 보기" },
 
   consentOpenAt: "2026-11-16T00:00:00+09:00",   /* 가입 · 위임장 제출 시작(공급계약 시작). 서버 설정(app_settings)이 우선 */
   /* 위임동의: 받은 세대를 "동-호" 형식으로 추가. 예: "401-1401" */

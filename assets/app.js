@@ -163,12 +163,26 @@
   }
 
   /* ── banner ── */
-  if (S.banner && store("hide:" + S.banner.id) !== new Date().toDateString()) {
+  // 직접 적은 공지 띠(S.banner)는 until 날짜까지만 보이고, 그 뒤에는 가장 가까운 다가오는 일정이 자동으로 뜹니다. 끄려면 banner: null
+  function bannerOf() {
+    if (S.banner === null) return null;
+    var today = todayKST();
+    if (S.banner && (!S.banner.until || S.banner.until >= today)) return S.banner;
+    var nx = arr(S.schedule).map(function (x) { return { x: x, r: whenRange(x) }; })
+      .filter(function (o) { return o.r && o.r.end >= today && o.x.state !== "done"; })
+      .sort(function (p, q) { return p.r.start < q.r.start ? -1 : p.r.start > q.r.start ? 1 : 0; })[0];
+    if (!nx) return null;
+    var days = Math.round((Date.parse(nx.r.start + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 864e5);
+    var when = nx.x.when.replace(/ 이전$/, "");
+    return { id: "next-" + nx.r.start + "-" + nx.x.title, text: nx.x.title + " · " + when + (days > 0 ? " (D-" + n(days) + ")" : nx.r.start === nx.r.end ? " (오늘)" : " (진행 중)"), link: "schedule.html", linkText: "전체 일정 보기" };
+  }
+  var BN = bannerOf();
+  if (BN && store("hide:" + BN.id) !== new Date().toDateString()) {
     var bn = document.createElement("div");
     bn.className = "banner";
-    bn.innerHTML = '<div class="wrap"><span>' + esc(S.banner.text) + (S.banner.link ? ' <a href="' + esc(safeUrl(S.banner.link)) + '">' + esc(S.banner.linkText || "자세히") + " →</a>" : "") + '</span><button type="button" id="bnClose" aria-label="오늘 하루 보지 않기"><span class="lg">오늘 하루 보지 않기</span><span class="sm" aria-hidden="true">×</span></button></div>';
+    bn.innerHTML = '<div class="wrap"><span>' + esc(BN.text) + (BN.link ? ' <a href="' + esc(safeUrl(BN.link)) + '">' + esc(BN.linkText || "자세히") + " →</a>" : "") + '</span><button type="button" id="bnClose" aria-label="오늘 하루 보지 않기"><span class="lg">오늘 하루 보지 않기</span><span class="sm" aria-hidden="true">×</span></button></div>';
     header.after(bn);
-    el("bnClose").addEventListener("click", function () { store("hide:" + S.banner.id, new Date().toDateString()); bn.remove(); });
+    el("bnClose").addEventListener("click", function () { store("hide:" + BN.id, new Date().toDateString()); bn.remove(); });
   }
 
   /* ── footer ── */
@@ -520,7 +534,12 @@
       '<path class="r2" d="M0 122 Q160 70 330 108 Q470 138 610 100 Q760 62 900 104 Q1040 140 1200 96 V170 H0Z"/>' +
       '<path class="r3" d="M0 148 Q220 112 440 140 Q640 164 840 136 Q1020 114 1200 136 V170 H0Z"/>' +
       '<path class="w" d="M-10 160 Q60 152 130 160 T270 160 T410 160 T550 160 T690 160 T830 160 T970 160 T1110 160 T1250 160"/></svg>';
-    var upcoming = (await mergedSchedule()).filter(function (x) { return x.state !== "done"; }).slice(0, 4);
+    // 메인 "다가오는 일정": 이미 끝난 일정은 빼고(날짜 문구 기준), 가장 가까운 순으로 4개
+    var today0 = todayKST();
+    var upcoming = (await mergedSchedule()).map(function (x) { return { x: x, r: whenRange(x) }; })
+      .filter(function (o) { return o.x.state !== "done" && (!o.r || o.r.end >= today0); })
+      .sort(function (a, b) { var as = a.r ? a.r.start : "9999", bs = b.r ? b.r.start : "9999"; return as < bs ? -1 : as > bs ? 1 : 0; })
+      .slice(0, 4).map(function (o) { return o.x; });
     main.innerHTML =
       '<section class="hero"><div class="wrap hero-grid"><div>' +
       '<div class="eyebrow">고양창릉 공공주택지구 · LH 공공분양</div>' +
@@ -621,6 +640,17 @@
   async function lhItems() { if (!LIVE) return []; if (!LH_CACHE) { try { LH_CACHE = (await API.news("lh", 30)).filter((x) => x.extra && x.extra.s4); } catch (e) { LH_CACHE = []; } } return LH_CACHE; }
   function canon(t) { return String(t || "").replace(/\(.*?\)|\s/g, ""); }
   function todayKST() { var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
+  // "2026.11.16–19" · "2027.05.12" · "2030.03" 같은 날짜 문구 → { start, end } (yyyy-mm-dd). 날짜가 아니면 null
+  function whenRange(x) {
+    var m = String(x.when || "").match(/^(\d{4})\.(\d{2})(?:\.(\d{2}))?(?:\s*[–~-]\s*(?:(\d{4})\.)?(?:(\d{2})\.)?(\d{2}))?/);
+    if (!m) return null;
+    var y = m[1], mo = m[2], d = m[3], start = y + "-" + mo + "-" + (d || "01"), end;
+    if (m[6]) end = (m[4] || y) + "-" + (m[5] || mo) + "-" + m[6];
+    else if (d) end = start;
+    else end = y + "-" + mo + "-31";
+    if (x.start && /^\d{4}-\d{2}-\d{2}$/.test(x.start)) start = x.start < start ? x.start : start;
+    return { start: start, end: end };
+  }
   function whenOf(e) { var f = function (s) { return s.replace(/-/g, "."); }; return e.month ? f(e.start) : f(e.start) + (e.end ? "–" + (e.end.slice(0, 4) === e.start.slice(0, 4) ? f(e.end.slice(5)) : f(e.end)) : ""); }
   function stateOf(e) {
     var t = todayKST(), soon = new Date(Date.now() + 9 * 3600e3 + 14 * 864e5).toISOString().slice(0, 10), last = e.end || e.start;
