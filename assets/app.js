@@ -578,7 +578,7 @@
     C.innerHTML = '<div class="two"><div>' + head("전체 일정") + timeline(merged) + "</div>" +
       "<div>" + head("분양대금 납부 구조") + '<div class="tablebox"><table class="spec"><thead><tr><th>회차</th><th class="r">비율</th><th>시기</th></tr></thead><tbody>' +
       '<tr><td>계약금</td><td class="r num">10%</td><td>계약 시 (2026.11.16–19)</td></tr>' +
-      [1, 2, 3, 4, 5, 6].map(function (i) { return "<tr><td>중도금 " + i + '회</td><td class="r num">10%</td><td>공사 기간 중 (계약서 기준)</td></tr>'; }).join("") +
+      [1, 2, 3, 4, 5, 6].map(function (i) { return "<tr><td>중도금 " + i + '회</td><td class="r num">10%</td><td class="num">' + esc(S.optCalc.dates[i]) + "</td></tr>"; }).join("") +
       '<tr><td>잔금</td><td class="r num">30%</td><td>입주지정기간</td></tr></tbody></table></div>' +
       (t0 ? '<p class="muted small">' + esc(t0.type) + " 최고가 " + eok(t0.maxPrice) + " 기준 회차당 약 " + eok(t0.maxPrice * 0.1) + '입니다. <a href="calculator.html">계산기에서 내 금액으로 보기 →</a></p>' : "") +
       "</div></div>" + lhs;
