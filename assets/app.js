@@ -534,12 +534,14 @@
       '<path class="r2" d="M0 122 Q160 70 330 108 Q470 138 610 100 Q760 62 900 104 Q1040 140 1200 96 V170 H0Z"/>' +
       '<path class="r3" d="M0 148 Q220 112 440 140 Q640 164 840 136 Q1020 114 1200 136 V170 H0Z"/>' +
       '<path class="w" d="M-10 160 Q60 152 130 160 T270 160 T410 160 T550 160 T690 160 T830 160 T970 160 T1110 160 T1250 160"/></svg>';
-    // 메인 "다가오는 일정": 이미 끝난 일정은 빼고(날짜 문구 기준), 가장 가까운 순으로 4개
-    var today0 = todayKST();
-    var upcoming = (await mergedSchedule()).map(function (x) { return { x: x, r: whenRange(x) }; })
-      .filter(function (o) { return o.x.state !== "done" && (!o.r || o.r.end >= today0); })
+    // 메인 "다가오는 일정": 가장 최근에 끝난 일정 1개(초록) + 가까운 순 다가오는 일정 3개
+    var today0 = todayKST(), allEv = (await mergedSchedule()).map(function (x) { return { x: x, r: whenRange(x) }; });
+    var lastPast = allEv.filter(function (o) { return o.r && o.r.end < today0; })
+      .sort(function (a, b) { return a.r.end < b.r.end ? 1 : a.r.end > b.r.end ? -1 : a.r.start < b.r.start ? 1 : -1; })[0];
+    var upcoming = allEv.filter(function (o) { return o.x.state !== "done" && (!o.r || o.r.end >= today0); })
       .sort(function (a, b) { var as = a.r ? a.r.start : "9999", bs = b.r ? b.r.start : "9999"; return as < bs ? -1 : as > bs ? 1 : 0; })
-      .slice(0, 4).map(function (o) { return o.x; });
+      .slice(0, lastPast ? 3 : 4);
+    upcoming = (lastPast ? [lastPast] : []).concat(upcoming).map(function (o) { return o.x; });
     main.innerHTML =
       '<section class="hero"><div class="wrap hero-grid"><div>' +
       '<div class="eyebrow">고양창릉 공공주택지구 · LH 공공분양</div>' +
