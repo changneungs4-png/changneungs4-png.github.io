@@ -666,7 +666,16 @@
     L.forEach(function (x) { arr(x.parsed.events).forEach(function (e) { by[canon(e.label)] = { when: whenOf(e), title: e.label, desc: "", state: stateOf(e), start: e.start, auto: true, src: x.url }; }); });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
   }
+  // 일정 점 색: 지난 일정 = 초록(done) · 가장 가까운 일정 = 빨강(now) · 그 뒤 = 노랑(next). 날짜 문구로 자동 계산
   async function mergedSchedule() {
+    var list = (await mergedScheduleRaw()).map(function (x) { return Object.assign({}, x); }), today = todayKST();
+    list.forEach(function (x) { var r = whenRange(x); x._r = r; x.state = (r && r.end < today) || x.state === "done" ? "done" : "next"; });
+    var min = null;
+    list.forEach(function (x) { if (x.state !== "done") { var st = x._r ? x._r.start : "9999"; if (min === null || st < min) min = st; } });
+    list.forEach(function (x) { if (x.state !== "done" && (x._r ? x._r.start : "9999") === min) x.state = "now"; delete x._r; });
+    return list;
+  }
+  async function mergedScheduleRaw() {
     var auto = await parsedEvents();
     if (!auto.length) return arr(S.schedule);
     // 기존 일정이 기간(7.10–19)을 갖고 있는데 공고문에서 하루만 읽혔다면 기존 일정을 유지
