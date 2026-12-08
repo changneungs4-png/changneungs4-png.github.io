@@ -70,7 +70,7 @@
   /* ── 메뉴 ── */
   var GROUPS = [
     { name: "소식", items: [["schedule.html", "주요일정", "schedule", "청약부터 입주까지"], ["news.html", "언론보도", "news", "S-4 관련 기사"]] },
-    { name: "우리 단지", items: [["floorplan.html", "단지 · 평면", "floorplan", "7개 타입과 단지 개요"], ["progress.html", "공사현황", "progress", "공정률과 현장 기록"], ["calculator.html", "내 아파트", "calculator", "우리 집 옵션 · 납부 계산"]] },
+    { name: "우리 단지", items: [["floorplan.html", "단지 · 평면", "floorplan", "7개 타입과 단지 개요"], ["progress.html", "공사현황", "progress", "공정률과 현장 기록"], ["calculator.html", "내 아파트", "calculator", "우리 집 옵션 · 납부 계산"], ["checklist.html", "사전점검", "checklist", "공간별 확인 항목"]] },
     { name: "협의회", items: [["association.html", "협의회 소개", "association", "인사말 · 조직 · 회칙"], ["agreement.html", "위임동의", "agreement", "현황판 · 동의서 제출"], ["petition.html", "민원", "petition", "함께 내는 민원 참여"], ["accounting.html", "회계", "accounting", "회비 · 수입 · 지출 공개"]] },
     { name: "커뮤니티", items: [["cafe.html", "카페 · 오픈채팅", "cafe", "가입 · 입장 안내"], ["info.html", "정보", "info", "자료 · 자주 묻는 질문"], ["links.html", "바로가기", "links", "LH · 기관 · 문의처"]] }
   ];
@@ -93,6 +93,7 @@
     agreement: ["AGREEMENT BOARD", "위임동의 현황판", "동·호수별 위임동의 현황입니다."],
     participate: ["PARTICIPATE", "단체민원 · 투표", "여러 세대가 함께 낸 목소리는 더 무겁습니다."],
     links: ["LINKS", "바로가기", "자주 쓰는 기관 사이트와 문의처"],
+    checklist: ["PRE-INSPECTION", "사전점검 체크리스트", "사전점검 날 공간별로 확인할 항목입니다. 체크한 내용은 이 기기에만 저장됩니다."],
     calculator: ["MY HOME", "내 아파트", "우리 집 기준 분양비용 · 납부 일정 · 대출 이자 · 취득세"],
     cafe: ["COMMUNITY", "카페 · 오픈채팅", "공식 카페는 누구나, 오픈채팅은 위임동의 세대만"],
     info: ["INFORMATION", "정보", "공고문 · 정리 자료 · 자주 묻는 질문"],
@@ -199,6 +200,7 @@
       agreement: grid(30, 26, 8, 5, 18, 18, 5, [1, 2, 5, 9, 10, 12, 13, 18, 20, 21, 22, 27, 29, 33, 34, 36, 38]),
       participate: R(60, 80, 120, 80, 6) + P("M60 104 H180") + R(100, 20, 44, 66, 3) + P("M110 44 L118 52 L134 34") + P("M96 92 H148"),
       links: R(36, 70, 80, 40, 20) + R(124, 70, 80, 40, 20) + P("M96 90 H144"),
+      checklist: R(40, 30, 22, 22, 4) + R(40, 76, 22, 22, 4) + R(40, 122, 22, 22, 4) + P("M45 41 L50 47 L58 36 M45 87 L50 93 L58 82") + P("M80 41 H200 M80 87 H180 M80 133 H160"),
       calculator: R(60, 20, 120, 150, 10) + R(78, 38, 84, 30, 4) + grid(78, 82, 4, 4, 15, 14, 8, [15]),
       documents: P("M30 50 H90 L104 64 H210 V150 H30 Z") + P("M30 76 H210") + R(60, 30, 120, 30, 3),
       faq: Cc(90, 84, 46) + P("M76 72 Q76 56 92 56 Q108 56 108 70 Q108 82 92 88 V98") + Cc(92, 112, 2.5) + Cc(176, 64, 24) + P("M168 58 Q168 50 176 50 Q184 50 184 58 Q184 64 176 68 V74") + Cc(176, 82, 1.5),
@@ -1298,6 +1300,32 @@
     var keep = C;
     keep.innerHTML = '<nav class="chips" style="margin-bottom:-8px"><a class="chip" href="#docs">자료</a><a class="chip" href="#faq">자주 묻는 질문</a></nav><section id="docs"><h2 class="sec-h">자료</h2><div id="infoDocs"></div></section><section id="faq"><h2 class="sec-h">자주 묻는 질문</h2><div id="infoFaq"></div></section>';
     try { C = el("infoDocs"); R.documents(); C = el("infoFaq"); R.faq(); } finally { C = keep; }
+  };
+
+  R.checklist = function () {
+    var KEY = "s4-checklist", saved = {}, total = 0;
+    try { saved = JSON.parse(store(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+    C.innerHTML = '<div class="toolbar"><div class="meter" style="margin:0;flex:1;min-width:220px"><div class="row"><span>점검 진행률</span><b class="num" id="ckPct">0%</b></div><div class="bar-track"><i id="ckBar" style="width:0%"></i></div></div>' +
+      '<button type="button" class="btn" id="ckReset">체크 모두 지우기</button></div>' +
+      '<div class="ck-grid">' + arr(S.checklist).map(function (g, gi) {
+        return '<fieldset class="ck"><legend>' + esc(g.room) + "</legend>" + arr(g.items).map(function (it, ii) {
+          total++; var id = "ck" + gi + "-" + ii;
+          return '<label class="check" for="' + id + '"><input type="checkbox" id="' + id + '"' + (saved[id] ? " checked" : "") + "> " + esc(it) + "</label>";
+        }).join("") + "</fieldset>";
+      }).join("") + "</div>" +
+      '<div class="two"><div><h3 style="margin-bottom:8px">챙겨갈 준비물</h3><p class="muted">마스킹테이프(하자 표시), 수평계 앱, 멀티탭 테스터, 줄자, 손전등, 물 한 병(배수 확인), 휴대폰 충전기</p></div>' +
+      '<div><h3 style="margin-bottom:8px">하자 접수 팁</h3><p class="muted">하자 부위는 테이프로 표시하고 멀리서 한 장, 가까이서 한 장 찍습니다. 사진에 동·호수와 위치를 메모해 두면 접수가 빨라집니다.</p></div></div>';
+    function update(persist) {
+      var on = 0, st = {};
+      C.querySelectorAll(".ck input").forEach(function (b) { if (b.checked) { on++; st[b.id] = 1; } });
+      var q = pct(on, total);
+      el("ckPct").textContent = on + " / " + total + " · " + q.toFixed(0) + "%";
+      el("ckBar").style.width = q.toFixed(1) + "%";
+      if (persist) store(KEY, JSON.stringify(st));
+    }
+    C.addEventListener("change", function (e) { if (e.target.matches(".ck input")) update(true); });
+    el("ckReset").addEventListener("click", function () { C.querySelectorAll(".ck input").forEach(function (b) { b.checked = false; }); update(true); });
+    update(false);
   };
 
   R.calculator = function () {

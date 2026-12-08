@@ -33,6 +33,10 @@ const OTHER_BLOCK_MENTION = /(?:^|[^A-Za-z])(?:S\s*[-‐–—]?\s*(?!4(?!\d))\d
 const HOUSING_RE = /분양|분상제|국평|공공택지|청약|공사비|신도시|입주|주택|아파트|집값|부동산|LH|중도금|대출/;
 const TRAFFIC_RE = /고양은평선|창릉역|GTX|지하철|도시철도|광역버스|교통|도로/;
 const BLOCK_OTHER = /(S\s*-?\s*[1-35-9]|A\s*-?\s*\d)\s*블록/i;
+// 다른 지역의 S4 기사(예: 경남 사천 S4)가 '분양 · 주택' 단어만으로 통과하지 않게: 제목에 다른 지역명이 있고 고양 · 창릉 표시가 없으면 제외
+const OTHER_REGION = /사천|경남|경북|전남|전북|충남|충북|강원|제주|부산|울산|대구|광주|대전|세종|인천|수원|성남|화성|평택|용인|안산|안양|청주|창원|김해|양산|진주|통영|거제|포항|구미|천안|아산|여수|순천|목포|춘천|원주|강릉/;
+const GOYANG_HINT = /고양|창릉|덕양|삼송|원흥|지축|향동|은평/;
+export function otherRegion(title) { return OTHER_REGION.test(title) && !GOYANG_HINT.test(title); }
 
 export function decode(s) {
   return String(s || "")
@@ -114,6 +118,7 @@ export function parseRss(xml, topic, loose = false) {
     const isTraffic = /고양은평선|창릉역/.test(title) || (/창릉/.test(title) && TRAFFIC_RE.test(title));
     // loose: 따옴표로 "S4블록"을 찾은 결과 → 제목에 창릉이 없어도 분양 · 주택 기사면 S-4
     if (loose) {
+      if (otherRegion(title)) continue;
       if (isTraffic || !(S4_RE.test(title) || /창릉/.test(title) || HOUSING_RE.test(title)) || OTHER_BLOCK_MENTION.test(title)) continue;
       const d0 = pub ? new Date(pub) : null;
       out.push({ kind: "news", topic: "S-4", title: title.slice(0, 300), url: link, source: source.slice(0, 60), published_at: d0 && !isNaN(+d0) ? d0.toISOString() : null, extra: {} });
