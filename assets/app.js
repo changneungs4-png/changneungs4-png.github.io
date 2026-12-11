@@ -1118,13 +1118,15 @@
       '</ol><p class="muted small">협의회는 법적 권한이 있는 단체가 아닌 자발적 모임이라, 위임 세대 수가 곧 대표성입니다.</p></div></details>' +
       (go ? '<p class="cta-row" style="margin:0">' + go + "</p>" : "");
   }
+  // 운영진 전용 보기 전환: admin = 운영자 상세 현황 · public = 일반 사용자 화면(동별 숫자만). 마지막 선택은 이 기기에 기억
+  var AG_VIEW = store("agView") === "public" ? "public" : "admin";
   R.agreement = async function () {
     if (!UNITS.length) { C.innerHTML = empty("배치표가 없습니다", "data.js의 layout에 동별 라인을 넣어주세요."); return; }
-    var TYPES = uniq(UNITS.map(function (u) { return u.type; })).sort(), filt = "전체", stats = null, canSee = true, myUnit = null, MEMBER = {};
+    var TYPES = uniq(UNITS.map(function (u) { return u.type; })).sort(), filt = "전체", stats = null, canSee = true, myUnit = null, MEMBER = {}, isAdm = !!(LIVE && API.isAdmin);
     if (LIVE) {
       stats = await API.stats();
       var mst = await API.memberStats().catch(function () { return null; });
-      canSee = API.isAdmin;   // 세대별 위임 · 가입 여부는 운영진만 (회원 · 방문자는 동별 숫자)
+      canSee = isAdm && AG_VIEW !== "public";   // 세대별 위임 · 가입 여부는 운영진만 (회원 · 방문자는 동별 숫자). 운영진은 일반 사용자 화면으로도 전환해 볼 수 있음
       AGREED = {};
       if (canSee) arr(await API.agreedUnits()).forEach(function (id) { AGREED[id] = 1; });
       if (canSee) arr(await API.memberUnits()).forEach(function (id) { MEMBER[id] = 1; });
@@ -1135,6 +1137,9 @@
     var mDong = {}, mTotal = null; if (LIVE && mst) { mTotal = 0; mst.forEach(function (r) { mDong[r.dong] = r.members; mTotal += r.members; }); }
 
     C.innerHTML =
+      (isAdm ? '<div class="chips ag-view" id="agView" role="group" aria-label="현황 보기 선택">' +
+        [["admin", "운영자 상세 현황"], ["public", "일반 사용자 화면"]].map(function (v) { return '<button type="button" class="chip" data-v="' + v[0] + '" aria-pressed="' + (canSee === (v[0] === "admin")) + '">' + v[1] + "</button>"; }).join("") +
+        '</div>' + (canSee ? "" : '<p class="muted small" style="margin:6px 0 0">일반 회원이 보는 화면입니다. 동별 숫자만 보입니다.</p>') : "") +
       '<div class="ag-summary" id="agSum"></div>' + agreeSteps() +
       (LIVE && !canSee && !API.isMember ? '<div class="notice-box">개인정보 보호를 위해 동별 위임 세대 수만 공개합니다. ' + (API.loggedIn ? '<a href="consent.html">위임동의서 →</a>' : '<a href="login.html">로그인</a>') + "</div>" : "") +
       (LIVE && API.isMember ? '<div class="notice-box' + (API.hasAgreement ? " good" : "") + '">' + (API.hasAgreement ? esc(unitLabel(myUnit)) + "는 위임동의를 마쳤습니다." : esc(unitLabel(myUnit)) + "는 아직 위임동의 전입니다. " + (API.consentOpen ? '<a href="consent.html">위임동의서 제출 →</a>' : esc(consentOpenLabel()) + " 공급계약 후 제출할 수 있습니다.")) + "</div>" : "") +
@@ -1144,7 +1149,7 @@
       '<div class="dongs' + (canSee ? "" : " compact") + '" id="agDongs"></div>' +
       '<div class="panel ag-info" id="agInfo" hidden></div>' +
       (canSee ? "<div>" + head("타입별 현황") + '<div class="tablebox"><table class="spec"><thead><tr><th>타입</th><th class="r">세대</th><th class="r">동의</th><th class="r">동의율</th><th style="width:40%"><span class="sr">막대</span></th></tr></thead><tbody id="agTypeTbl"></tbody></table></div></div>' : "") +
-      (LIVE && API.isAdmin ? '<p class="muted small">운영진 메모: ' + esc(S.layoutNote || "") + " 배치표 집계 " + n(UNITS.length) + "세대, 공고 " + n(T) + "세대.</p>" : "") +
+      (LIVE && canSee ? '<p class="muted small">운영진 메모: ' + esc(S.layoutNote || "") + " 배치표 집계 " + n(UNITS.length) + "세대, 공고 " + n(T) + "세대.</p>" : "") +
       (LIVE ? "" : '<p class="muted small">회원 기능이 연결되면 승인된 회원이 낸 위임동의서가 이 화면에 자동으로 반영됩니다.</p>');
 
     function render() {
@@ -1196,6 +1201,10 @@
       return true;
     }
     render();
+    if (isAdm) el("agView").addEventListener("click", function (e) {
+      var b = e.target.closest(".chip"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+      AG_VIEW = b.dataset.v; store("agView", AG_VIEW); R.agreement();
+    });
     if (!canSee) return;
     el("agDongs").addEventListener("click", function (e) { var c = e.target.closest("button.c"); if (c) info(c.dataset.id); });
     bindChips("agTypes", function (t) { filt = t; render(); if (selected) info(selected); });
