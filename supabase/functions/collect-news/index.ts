@@ -23,7 +23,13 @@ const NEWS_QUERIES = [
   { topic: "창릉", q: '창릉신도시' },
   { topic: "창릉", q: '고양창릉' },
   { topic: "교통", q: '고양은평선' },
-  { topic: "교통", q: '"창릉역"' }
+  { topic: "교통", q: '"창릉역"' },
+  // 고양시 소식(창릉 표기가 제목에 없어도 우리 단지 가치와 관련): AI·산업·일자리 / 광역교통 / 부동산·주택 정책
+  { topic: "고양시", q: '고양시 AI 허브' },
+  { topic: "고양시", q: '고양시 일자리 기업 유치' },
+  { topic: "고양시", q: '고양시 GTX 대곡역' },
+  { topic: "고양시", q: '고양시 집값 부동산' },
+  { topic: "고양시", q: '고양시 신도시 주택' }
 ];
 const S4_RE = /S\s*[-‐–—]?\s*4(?![0-9])/i;
 // 제목에 S-4가 없어도 S-4 검색에 잡힌 기사 중 우리 단지 분양 이야기로 볼 수 있는 것
@@ -37,6 +43,14 @@ const BLOCK_OTHER = /(S\s*-?\s*[1-35-9]|A\s*-?\s*\d)\s*블록/i;
 const OTHER_REGION = /사천|경남|경북|전남|전북|충남|충북|강원|제주|부산|울산|대구|광주|대전|세종|인천|수원|성남|화성|평택|용인|안산|안양|청주|창원|김해|양산|진주|통영|거제|포항|구미|천안|아산|여수|순천|목포|춘천|원주|강릉/;
 const GOYANG_HINT = /고양|창릉|덕양|삼송|원흥|지축|향동|은평/;
 export function otherRegion(title) { return OTHER_REGION.test(title) && !GOYANG_HINT.test(title); }
+// 고양시 소식: 제목에 고양시(고양특례시 · 킨텍스 · 대곡 등)가 있고, 선택한 주제 키워드가 있고, 사건 · 행사성 기사가 아닌 것
+const GOYANG_CITY = /고양(?:특례)?시|고양\s*(?:창릉|일산|덕양|킨텍스)|일산(?:서|동)?구|덕양구|킨텍스|대곡/;
+const GOYANG_TOPIC = /AI|인공지능|허브|일자리|기업\s*유치|테크노밸리|산업단지|경제자유구역|데이터센터|스마트시티|GTX|광역|철도|지하철|도시철도|환승|서해선|경의선|교통|집값|부동산|분양|신도시|주택|아파트|재개발|재건축|택지|토지거래/;
+const GOYANG_NOISE = /사망|화재|검거|구속|폭행|살인|음주|실종|산불|확진|독감|축제|콘서트|공연|마라톤|부고|동정|인사\s*발령/;
+export function goyangNews(title) {
+  return GOYANG_CITY.test(title) && GOYANG_TOPIC.test(title) && !GOYANG_NOISE.test(title) && !otherRegion(title)
+    && !/창릉|고양은평선/.test(title) && !S4_RE.test(title);   // 창릉 · S-4 · 고양은평선 기사는 기존 주제에서 받음
+}
 
 export function decode(s) {
   return String(s || "")
@@ -122,6 +136,12 @@ export function parseRss(xml, topic, loose = false) {
       if (isTraffic || !(S4_RE.test(title) || /창릉/.test(title) || HOUSING_RE.test(title)) || OTHER_BLOCK_MENTION.test(title)) continue;
       const d0 = pub ? new Date(pub) : null;
       out.push({ kind: "news", topic: "S-4", title: title.slice(0, 300), url: link, source: source.slice(0, 60), published_at: d0 && !isNaN(+d0) ? d0.toISOString() : null, extra: {} });
+      continue;
+    }
+    if (topic === "고양시") {
+      if (!goyangNews(title)) continue;
+      const dg = pub ? new Date(pub) : null;
+      out.push({ kind: "news", topic: "고양시", title: title.slice(0, 300), url: link, source: source.slice(0, 60), published_at: dg && !isNaN(+dg) ? dg.toISOString() : null, extra: {} });
       continue;
     }
     if (!/창릉/.test(title) && !/고양은평선/.test(title)) continue;      // 창릉 · 고양은평선 관련만
@@ -279,7 +299,7 @@ export async function collect(env, fetcher = fetch) {
   } else errors.push("LH: LH_API_KEY가 설정되지 않아 건너뜀");
   // 같은 링크 중복 제거
   // 같은 기사가 여러 검색어로 잡히면 S-4 > 교통 > 창릉 순으로 주제를 정함
-  const rank = { "S-4": 0, "교통": 1, "창릉": 2 };
+  const rank = { "S-4": 0, "교통": 1, "창릉": 2, "고양시": 3 };
   items.sort((a, b) => (rank[a.topic] ?? 9) - (rank[b.topic] ?? 9));
   const seen = new Set(), uniq = items.filter((x) => !seen.has(x.url) && seen.add(x.url));
 

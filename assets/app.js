@@ -736,6 +736,7 @@
   function topicOf(x) {
     if (x.kind === "lh") return "LH";
     if (S4_RE.test(x.title) || (x.topic === "S-4" && ((x.extra && x.extra.via === "daum") || (S4_CONTEXT.test(x.title) && !NOT_S4.test(x.title))))) return "S-4";
+    if (x.topic === "고양시") return "고양시";
     if (x.topic === "교통" || TRAFFIC_RE.test(x.title)) return "교통";
     return "창릉";
   }
@@ -774,7 +775,7 @@
     var COMMUNITY = /(^|\.)(fmkorea\.com|dcinside\.com|zibble\.kr|clien\.net|ruliweb\.com|theqoo\.net|ppomppu\.co\.kr|82cook\.com|bobaedream\.co\.kr|mlbpark\.donga\.com|instiz\.net|hogangnono\.com|asil\.kr|applepie\.one)$/i;
     var all = curated.concat(auto.filter(function (x) { var h = ""; try { h = new URL(x.url).hostname; } catch (e) {} return !known[x.url] && !COMMUNITY.test(h) && !/프리미엄콘텐츠|에펨코리아|디시인사이드|fmkorea|dcinside|Calgary/i.test(x.source || "") && relevantTitle(x); }))
       .sort(function (a, b) { return String(b.published_at || "").localeCompare(String(a.published_at || "")); });
-    var T = ["S-4", "교통", "창릉"], shown = 30, cur = "전체";
+    var T = ["S-4", "교통", "창릉", "고양시"], shown = 30, cur = "전체";
     C.innerHTML = "<div>" + '<div class="toolbar">' + chips("nwTopic", T, "주제") + '<span class="muted small" id="nwCount"></span></div><div id="nwList"></div>' +
       '<p class="cta-row" style="justify-content:center"><button type="button" class="btn" id="nwMore" hidden>더 보기</button></p></div>';
     function draw() {
